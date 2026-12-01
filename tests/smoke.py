@@ -1,6 +1,6 @@
 """Browser smoke test for the site's custom JS layer.
 
-Runs against the built site (mkdocs build first) in headless Chromium
+Runs against the built site (zensical build first) in headless Chromium
 and exercises what the build-check canaries cannot: the jump palette
 (search, grep, commands), the key bindings, the hlsearch motions, the
 ASCII logo, the header nav and statusline, the widgets, the
@@ -9,7 +9,7 @@ strict build (build-check.yml); locally:
 
     pip install -r requirements-dev.txt
     playwright install chromium        # once
-    mkdocs build --strict
+    zensical build --strict
     python tests/smoke.py
 
 KILN_CHROMIUM overrides the browser executable (for environments with
@@ -173,7 +173,7 @@ def run(page):
         page.wait_for_selector(".kiln-jump--overlay .kiln-jump-result")
         text = overlay_text(page)
         # The current theme carries the * marker; the rows come from
-        # the __palette radios, so this also guards mkdocs.yml.
+        # the __palette radios, so this also guards zensical.toml.
         for name in [
             "terminal *", "system light", "system dark", "phosphor", "nord",
         ]:
@@ -309,7 +309,7 @@ def run(page):
         page.keyboard.press("Escape")
         page.wait_for_timeout(100)
 
-    with step("keys: l G gg scroll, t theme, s dead"):
+    with step("keys: l G gg scroll, t theme, s and the page keys dead"):
         page.goto(chapter)
         page.wait_for_timeout(300)
         page.keyboard.press("l")
@@ -339,8 +339,8 @@ def run(page):
         # Restore the default theme directly (t would need a full lap).
         page.evaluate("() => document.querySelectorAll('input[name=\"__palette\"]')[0].click()")
         page.wait_for_timeout(100)
-        # There are no sidebars; s is a neutralized dead key — it must
-        # neither focus Material's hidden search nor mark up body.
+        # There are no sidebars and no theme search; s is bound to
+        # nothing — it must neither move focus nor mark up body.
         page.keyboard.press("s")
         page.wait_for_timeout(100)
         assert page.evaluate("() => document.activeElement === document.body"), (
@@ -349,6 +349,20 @@ def run(page):
         assert page.evaluate("() => document.body.className.indexOf('kiln-') === -1"), (
             "s toggled a body class"
         )
+        # The theme binds , p (previous page) and . n (next page);
+        # key-nav.js swallows all four. The chapter has a neighbour on
+        # each side, so an unswallowed key would leave it.
+        assert page.evaluate(
+            "() => !!document.querySelector('link[rel=prev]')"
+            " && !!document.querySelector('link[rel=next]')"
+        ), "chapter lost its prev/next links: the page-key check proves nothing"
+        path = page.evaluate("() => location.pathname")
+        for key in (",", ".", "p", "n"):
+            page.keyboard.press(key)
+            page.wait_for_timeout(500)
+            assert page.evaluate("() => location.pathname") == path, (
+                f"{key!r} switched pages"
+            )
 
     with step("chrome: header nav and statusline"):
         page.goto(chapter)
@@ -583,6 +597,22 @@ def run_no_js(browser):
             ".kiln-header__nav .kiln-header__link", "els => els.length"
         )
         assert links == 6, "header nav missing without JS"
+        # Off-site links open in a new tab without any script: the
+        # privacy plugin stamps them at build time, in content and in
+        # the header template alike. Internal links carry no target.
+        page.goto(BASE + "/links/")
+        loose = page.eval_on_selector_all(
+            "a[href^='http']",
+            "els => els.filter(a => a.target !== '_blank'"
+            " || !a.rel.split(' ').includes('noopener')).map(a => a.href)",
+        )
+        assert not loose, f"off-site links without target/rel: {loose[:3]}"
+        offsite = page.eval_on_selector_all("a[href^='http']", "els => els.length")
+        assert offsite > 20, "links page lost its off-site links"
+        internal = page.eval_on_selector_all(
+            ".kiln-header__nav a[target], .kiln-header__logo[target]", "els => els.length"
+        )
+        assert internal == 0, "an internal header link carries a target"
         context.close()
 
     with step("no-JS: ds-roadmap steps stand alone as a linked list"):
@@ -605,7 +635,7 @@ def run_no_js(browser):
 
 def main():
     if not os.path.isdir(SITE):
-        print("site/ not found — run `mkdocs build --strict` first", file=sys.stderr)
+        print("site/ not found — run `zensical build --strict` first", file=sys.stderr)
         return 2
     server = serve()
     external = []

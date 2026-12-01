@@ -3,8 +3,8 @@
   rules in extra.css: JetBrains Mono like everything else, centered in
   the viewport). Sidebars are already suppressed site-wide by
   main.html's empty site_nav block; the header stays as the way back
-  in. With site_url set, MkDocs emits absolute asset URLs on this
-  page, so it renders correctly at any missing path depth.
+  in. With site_url set, the builder emits root-relative asset URLs
+  on this page, so it renders correctly at any missing path depth.
 -#}
 {% extends "main.html" %}
 

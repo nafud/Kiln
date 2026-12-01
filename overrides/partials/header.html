@@ -13,17 +13,24 @@
   which do not re-render the header; on the homepage no item is
   active.
 
-  Material's palette radios (the t key advances them) and its search
-  form (hidden by extra.css, but its JS expects the component) are
-  kept from the stock header; the drawer label is dropped — the left
-  sidebar is gone site-wide, navigation lives here.
+  The theme's palette radios (the t key advances them) are kept from
+  the stock header. Its search component is left out on purpose: the
+  jump palette is the site's search, and without the component the
+  theme loads no search worker and binds no search key. The drawer
+  label is dropped as well — the left sidebar is gone site-wide,
+  navigation lives here.
+
+  Templates render through MiniJinja: nav.items is the list of
+  top-level entries (the nav object itself is not iterable), an item
+  carries no is_page flag, and reading an attribute of an undefined
+  value is an error rather than an empty string.
 -#}
 <header class="md-header kiln-header" data-md-component="header">
   <nav class="md-header__inner kiln-header__inner" aria-label="{{ lang.t('header') }}">
     <a href="{{ config.extra.homepage | d(nav.homepage.url, true) | url }}" title="{{ config.site_name | e }}" class="md-header__button md-logo kiln-header__logo" aria-label="{{ config.site_name }}" data-md-component="logo">[kiln]</a>
     <ul class="kiln-header__nav">
-      {% for nav_item in nav %}
-        {% set link = nav_item if nav_item.is_page else nav_item.children | first %}
+      {% for nav_item in nav.items %}
+        {% set link = (nav_item.children | first) if nav_item.children else nav_item %}
         <li><a class="kiln-header__link{% if nav_item.active %} kiln-header__link--active{% endif %}" href="{{ link.url | url }}">{{ nav_item.title | lower }}</a></li>
       {% endfor %}
     </ul>
@@ -34,12 +41,6 @@
     {% endif %}
     {% if not config.theme.palette is mapping %}
       {% include "partials/javascripts/palette.html" %}
-    {% endif %}
-    {% if "material/search" in config.plugins %}
-      {% set search = config.plugins["material/search"] | attr("config") %}
-      {% if search.enabled %}
-        {% include "partials/search.html" %}
-      {% endif %}
     {% endif %}
     {% if config.repo_url %}
       <a class="kiln-header__src" href="{{ config.repo_url }}" title="{{ config.repo_name }}">src</a>

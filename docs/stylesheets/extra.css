@@ -78,10 +78,10 @@
   --md-accent-fg-color--transparent: var(--color-accent-transparent);
 }
 
-/* The accent bridge again at body level: Material's palette.css sets
+/* The accent bridge again at body level: the theme's palette.css sets
    --md-accent-fg-color under [data-md-color-accent=…] on body, which
    beats the :root copy above by inheritance proximity — without this,
-   system light's hovered links drift to Material's stock accent blue.
+   system light's hovered links drift to the theme's stock accent blue.
    The other themes' token blocks already match body and win on their
    own. */
 [data-md-color-scheme="default"] {
@@ -90,7 +90,7 @@
 }
 
 /* Non-default themes re-declare the tokens per scheme. Each block's
-   :has twin repeats them on the html element: Material stamps
+   :has twin repeats them on the html element: the theme stamps
    data-md-color-scheme on body, but the frame masks are html
    pseudo-elements (html::before/::after below) and would otherwise
    resolve the light values. */
@@ -116,8 +116,8 @@ html:has(> body[data-md-color-scheme="slate"]) {
 /* phosphor — not a port: a P1 green CRT, Kiln's own. The whole text
    ladder is one phosphor at falling luminance, the accent a hotter
    green, and the shadow glows instead of darkening. Rides slate with
-   --md-hue tinting Material's internals green; Pygments keeps
-   Material's dark token colors inside code blocks (a full monochrome
+   --md-hue tinting the theme's internals green; Pygments keeps
+   the theme's dark token colors inside code blocks (a full monochrome
    Pygments override is not worth the maintenance), so listings read
    like a modern terminal wearing green chrome. */
 [data-md-color-scheme="slate"][data-md-color-primary="phosphor"],
@@ -195,8 +195,7 @@ button,
 textarea,
 select,
 .md-typeset,
-.md-header,
-.md-search {
+.md-header {
   font-family: "JetBrains Mono", monospace !important;
 }
 
@@ -263,7 +262,7 @@ html::-webkit-scrollbar {
 }
 
 /* Header: a fixed, transparent row of labels centered on the frame's
-   top border line (overrides/partials/header.html). Material's own
+   top border line (overrides/partials/header.html). The theme's own
    sticky surface styling is overridden entirely; only the labels take
    pointer events, so the row never blocks clicks on content. */
 
@@ -273,6 +272,11 @@ html::-webkit-scrollbar {
   left: 0;
   right: 0;
   background: transparent !important;
+  /* The theme blurs whatever sits behind its header surface. This
+     header has no surface, and the blur would smear the frame's top
+     border line running behind the labels. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border: none;
   box-shadow: none !important;
   z-index: 6;
@@ -288,7 +292,7 @@ html::-webkit-scrollbar {
 }
 
 .md-header .kiln-header__logo {
-  /* Material hides md-logo below its drawer breakpoint; the wordmark
+  /* The theme hides md-logo below its drawer breakpoint; the wordmark
      is the frame's title at every width. */
   display: block !important;
   margin: 0;
@@ -369,27 +373,25 @@ html::-webkit-scrollbar {
   color: var(--color-accent);
 }
 
-/* Footer */
-
-.md-footer {
-  display: none !important;
-}
-
-/* Header controls. Material's search UI is hidden outright — backtick
-   opens the jump palette (quick-jump.js) instead, and the search plugin
-   survives only to emit the index the palette reads. The palette
-   toggle button is hidden too — t (key-nav.js) advances the same
-   radio group programmatically, which works on hidden inputs. */
-
-.md-search {
-  display: none !important;
-}
+/* Header controls. The theme's palette toggle button is hidden — t
+   (key-nav.js) advances the same radio group programmatically, which
+   works on hidden inputs. The theme's search interface and its footer
+   need no rule here: neither is rendered (overrides/partials/header.html
+   leaves the search component out, overrides/main.html empties the
+   footer block). */
 
 [data-md-component="palette"] {
   display: none;
 }
 
-/* Sidebars do not exist: overrides/main.html empties Material's
+/* The slow-load indicator of instant navigation (a hairline across the
+   top of the viewport, shown only when a page takes longer than 400ms)
+   takes the theme's accent instead of the stock primary ground. */
+.md-progress {
+  background: var(--color-accent);
+}
+
+/* Sidebars do not exist: overrides/main.html empties the theme's
    site_nav block (as overrides/404.html always has), so neither the
    left navigation sidebar nor the right toc is ever rendered. The
    header nav and the 1-6 keys are the navigation; the palette's :toc
@@ -412,14 +414,31 @@ html::-webkit-scrollbar {
   color: var(--color-text-primary);
 }
 
-/* Headings take the ladder's primary step explicitly: Material colors
-   h1 through its own --md-default-fg-color--light, which tracks its
-   built-in schemes but not the per-theme token ladder — without this
-   a theme's headings would fall out of step with its prose. */
+/* Headings take the ladder's primary step explicitly: the theme
+   colors h1 through its own --md-default-fg-color--light, which tracks
+   its built-in schemes but not the per-theme token ladder — without
+   this a theme's headings would fall out of step with its prose. */
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3 {
   color: var(--color-text-primary);
+}
+
+/* The theme tightens its tracking for a proportional face (-0.01em on
+   prose, -0.025em on h1/h2). JetBrains Mono is drawn for a fixed
+   advance, so prose keeps the face's own spacing and the two display
+   headings take only a hair of tightening. */
+.md-typeset,
+.md-typeset h3,
+.md-typeset h4,
+.md-typeset h5,
+.md-typeset h6 {
+  letter-spacing: 0;
+}
+
+.md-typeset h1,
+.md-typeset h2 {
+  letter-spacing: -0.01em;
 }
 
 .md-typeset h1 {
@@ -660,7 +679,23 @@ tt {
   box-shadow: none;
 }
 
-/* Filename header rendered from ```lang title="file.ext" fences. Material
+/* The block-level code nests inside the pre's 1px border, so its
+   corners take the pre's radius less that border. The theme rounds it
+   further than the frame holding it, which would leave slivers of the
+   pre's ground showing at the corners. */
+.md-typeset pre > code {
+  border-radius: 3px;
+}
+
+/* Admonitions and collapsible blocks keep the theme's own look (a
+   tinted, borderless panel) and take the surface recipe's radius, so
+   they sit square with the code fences and tables around them. */
+.md-typeset .admonition,
+.md-typeset details {
+  border-radius: 4px;
+}
+
+/* Filename header rendered from ```lang title="file.ext" fences. The theme
    styles span.filename with its own code-bg variable, which doesn't exist
    in this palette — restyle it as the top edge of the surrounding surface,
    in the site's label style (minus uppercase: filenames keep their case). */
@@ -708,6 +743,9 @@ tt {
 
 .md-typeset table:not([class]) {
   width: 100%;
+  /* The surface recipe: the theme's own table ground is its stock
+     scheme background, which follows none of the per-theme tokens. */
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
 }
 
@@ -785,7 +823,7 @@ tt {
 
 /* Homepage attribution line, pinned to the bottom of the page.
 
-   Material's .md-main flex-grows to fill the viewport, but that slack
+   The theme's .md-main flex-grows to fill the viewport, but that slack
    space normally sits below the content column. On the homepage only
    (gated by :has(.kiln-ascii)) the chain down to the article is made to
    stretch through it, so the attribution's margin-top:auto sinks it to
@@ -894,7 +932,7 @@ tt {
 /* : command output (quick-jump.js paints one pre of aligned
    monospace text into the results dropdown — :h's usage table,
    :intro, :version, E492). Non-interactive: no hover surface, not a
-   selectable option. The doubled selectors outrank Material's
+   selectable option. The doubled selectors outrank the theme's
    .md-typeset pre code-block styling on the inline variant, same
    cascade pattern as the result rows below; the pre must read as
    plain terminal output, not as a code block surface. */
@@ -1043,7 +1081,7 @@ tt {
 
 /* The divider under the input exists only while the list is populated;
    an empty list collapses entirely, so the resting palette is a clean
-   bar in both variants. The scoped twin outranks Material's
+   bar in both variants. The scoped twin outranks the theme's
    `.md-typeset ul:not([hidden]) { display: flow-root }` on the inline
    variant. */
 .kiln-jump-results:empty,
@@ -1203,7 +1241,7 @@ tt {
 
 /* Mirrors a result row's metrics exactly, so "no matches" occupies the
    same height a single result would. The scoped twin outranks
-   Material's `.md-typeset li` font-size on the inline variant (the
+   the theme's `.md-typeset li` font-size on the inline variant (the
    same cascade note as the result rules above). */
 .kiln-jump-empty,
 .md-typeset .kiln-jump-results .kiln-jump-empty {
@@ -1355,7 +1393,7 @@ tt {
    .kiln-step-body and prepends a toggle ([   ] open, [ + ] done), and
    stamps .kiln-week--done on the h2 of a week whose steps are all done.
    Everything here is
-   therefore JS-only styling — with JS off the lists keep Material's
+   therefore JS-only styling — with JS off the lists keep the theme's
    bullets and none of these classes exist. The toggle is command text
    in the kiln-term-flag manner (muted at rest, accent on hover/focus),
    not a surface, so it carries no border or lift. */

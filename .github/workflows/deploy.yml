@@ -1,4 +1,4 @@
-name: Deploy MkDocs
+name: Deploy
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build
-        run: mkdocs build
+        run: zensical build
 
       # Build stamp for the palette's :version command (quick-jump.js
       # fetches version.json; a local serve has none and reports a

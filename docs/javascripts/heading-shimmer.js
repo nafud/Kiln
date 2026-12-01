@@ -62,7 +62,7 @@
     return s - Math.floor(s);
   }
 
-  /* Collects the heading's text nodes (skipping Material's permalink
+  /* Collects the heading's text nodes (skipping the theme's permalink
      anchor, if present) and precomputes per-character render data: the
      character's own ramp position where it has one, a hashed mid-ramp
      density otherwise, and an animation phase. */

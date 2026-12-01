@@ -1,0 +1,237 @@
+# Kiln site configuration (Zensical). Everything lives in the project
+# scope. Paths are relative to this file.
+
+[project]
+site_name = "Kiln"
+site_description = "Reverse Engineering Knowledge Base"
+# site_url drives the canonical links, the sitemap that instant
+# navigation reads, and the root-relative asset URLs of the 404 page.
+site_url = "https://nafud.github.io/Kiln/"
+repo_url = "https://github.com/nafud/Kiln"
+repo_name = "nafud/Kiln"
+
+extra_css = ["stylesheets/extra.css"]
+
+# page-utils.js must stay first (the shared KilnUtils global), and
+# quick-jump.js must precede ascii-logo.js: their page-change hooks run
+# in this order, so the homepage jump bar is in the DOM before the logo
+# sizes itself against the article's remaining free height. Every file
+# listed here is also listed under the minify plugin below.
+extra_javascript = [
+  "javascripts/page-utils.js",
+  "javascripts/page-chrome.js",
+  "javascripts/quick-jump.js",
+  "javascripts/ascii-logo.js",
+  "javascripts/code-copy.js",
+  "javascripts/heading-shimmer.js",
+  "javascripts/key-nav.js",
+  "javascripts/widgets.js",
+]
+
+# The homepage (index.md) is intentionally not listed: the header
+# wordmark and the 0 key are the way home. A page or section added
+# under docs/ must be added here by hand.
+nav = [
+  { "Guides" = [
+    "guides/index.md",
+    { "Arch Linux" = "guides/arch-linux/index.md" },
+    { "DS Roadmap" = "guides/ds-roadmap/index.md" },
+    { "LeetCode" = "guides/leetcode/index.md" },
+    { "Pandas" = [
+      "guides/pandas/index.md",
+      { "Clean-Up" = "guides/pandas/clean-up.md" },
+      { "Analysis" = "guides/pandas/analysis.md" },
+      { "Plot" = "guides/pandas/plot.md" },
+      { "Model" = "guides/pandas/model.md" },
+      { "Walkthrough" = "guides/pandas/walkthrough.md" },
+      { "MIT Roadmap" = "guides/pandas/mit-roadmap.md" },
+    ] },
+    { "Radare2" = "guides/radare2/index.md" },
+    { "Volatility 3" = "guides/volatility3/index.md" },
+  ] },
+  { "Links" = "links/index.md" },
+  { "Books" = [
+    "books/index.md",
+    { "Computer Systems: A Programmer's Perspective" = [
+      "books/csapp/index.md",
+      { "Chapter 3" = "books/csapp/chapter-03.md" },
+      { "Chapter 4" = "books/csapp/chapter-04.md" },
+      { "Chapter 7" = "books/csapp/chapter-07.md" },
+      { "Chapter 8" = "books/csapp/chapter-08.md" },
+      { "Chapter 9" = "books/csapp/chapter-09.md" },
+    ] },
+    { "Modern x86 Assembly Language Programming" = [
+      "books/mx86alp/index.md",
+      { "Chapter 1" = "books/mx86alp/chapter-01.md" },
+      { "Chapter 6" = "books/mx86alp/chapter-06.md" },
+    ] },
+    { "Practical Reverse Engineering" = [
+      "books/pre/index.md",
+      { "Chapter 1" = "books/pre/chapter-01.md" },
+      { "Chapter 2" = "books/pre/chapter-02.md" },
+      { "Chapter 3" = "books/pre/chapter-03.md" },
+    ] },
+    { "Practical Binary Analysis" = [
+      "books/pba/index.md",
+      { "Chapter 1" = "books/pba/chapter-01.md" },
+      { "Chapter 2" = "books/pba/chapter-02.md" },
+      { "Chapter 3" = "books/pba/chapter-03.md" },
+    ] },
+    { "Reverse Engineering for Beginners" = [
+      "books/re4b/index.md",
+      { "Chapter 1" = "books/re4b/chapter-01.md" },
+    ] },
+  ] },
+  { "Bookmarks" = "bookmarks/index.md" },
+  { "Courses" = [
+    "courses/index.md",
+    { "Investigating Windows Endpoints" = "courses/iwe/index.md" },
+    { "Investigating Windows Memory" = "courses/iwm/index.md" },
+    { "Investigating Linux Devices" = "courses/ild/index.md" },
+    { "Investigating macOS Endpoints" = "courses/ime/index.md" },
+  ] },
+  { "Writeups" = [
+    "writeups/index.md",
+    { "Crackmes.one" = [
+      "writeups/crackmes-one/index.md",
+      { "CFB1" = "writeups/crackmes-one/cfb1.md" },
+      { "CFB2" = "writeups/crackmes-one/cfb2.md" },
+    ] },
+    { "Challenges.re" = [
+      "writeups/challenges-re/index.md",
+      { "RE4B Chapter 1" = "writeups/challenges-re/re4b-ch01.md" },
+    ] },
+    { "Hack This Site" = [
+      "writeups/hack-this-site/index.md",
+    ] },
+  ] },
+]
+
+# `zensical build --strict` (CI on secondary) fails on a link to a
+# missing page and on a #fragment that matches no heading, same-page or
+# cross-page. It does not check images, other assets, absolute links or
+# nav entries. tests/links.py covers those against the built site.
+[project.validation]
+invalid_links = true
+invalid_link_anchors = true
+
+[project.theme]
+variant = "modern"
+custom_dir = "overrides"
+favicon = "assets/images/kiln-logo-favicon.png"
+# No theme font loading at all. JetBrains Mono is self-hosted (see
+# extra.css) and no Google origin is contacted.
+font = false
+# Instant navigation (the page scripts are built around it) with hover
+# prefetch and the slow-load progress bar, and the code-copy button.
+# The sidebar and toc features have no use here: overrides/main.html
+# empties the site_nav block, so there is no sidebar to drive.
+features = [
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.instant.progress",
+  "content.code.copy",
+]
+
+# The site's themes, terminal first (the first entry is what a new
+# visitor gets). No `media` on any entry, so nothing follows the OS
+# preference: the site is terminal until the reader picks. The header
+# toggle button is hidden by extra.css. The t key (key-nav.js) cycles
+# these radios and the palette's :theme command lists them, so the
+# toggle blocks exist to make the theme render the radio group, and
+# each toggle.name is the theme's display name in the :theme list.
+#
+# A theme's identity is its scheme+primary pair. The light theme rides
+# the stock `default` scheme. Dark themes all ride `scheme = "slate"`
+# with a distinct `primary` slug, because the theme's whole dark kit
+# (Pygments, admonitions) is scoped to slate in its palette stylesheet.
+# A custom-named dark scheme would render light code blocks on a dark
+# ground.
+[[project.theme.palette]]
+scheme = "slate"
+primary = "terminal"
+accent = "cyan"
+toggle.icon = "material/toggle-switch-off"
+toggle.name = "terminal"
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "white"
+accent = "blue"
+toggle.icon = "material/toggle-switch"
+toggle.name = "system light"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "black"
+accent = "blue"
+toggle.icon = "material/toggle-switch-off"
+toggle.name = "system dark"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "phosphor"
+accent = "green"
+toggle.icon = "material/toggle-switch-off"
+toggle.name = "phosphor"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "nord"
+accent = "cyan"
+toggle.icon = "material/toggle-switch-off"
+toggle.name = "nord"
+
+# The theme's search interface is not rendered (the header override
+# leaves its component out, the backtick key opens the jump palette
+# instead), but the plugin must stay: quick-jump.js searches the
+# search.json it emits.
+[project.plugins.search]
+
+# Build-time link annotation only: every anchor to another origin gets
+# target="_blank" and rel="noopener", in content and templates alike,
+# so off-site links open in a new tab with or without JavaScript and
+# Markdown never carries per-link target attributes. Asset downloading
+# is off, the site has no external assets (tests/smoke.py asserts it).
+[project.plugins.privacy]
+assets = false
+links_attr_map = { target = "_blank" }
+
+# Each page's meta description is its first paragraph, whitespace
+# collapsed and cut to max_length. A paragraph shorter than min_length
+# (a stub page) falls back to site_description.
+[project.plugins.meta-descriptions]
+min_length = 30
+max_length = 160
+trim = true
+fallback_if_short = true
+
+# Minifies the site's own scripts and stylesheet (the theme's bundles
+# ship minified). The built files are renamed to *.min.js / *.min.css.
+# HTML stays unminified: the saving is under 2% after gzip, and the
+# build-check canaries and tests/links.py read attributes as written.
+[project.plugins.minify]
+minify_js = true
+minify_css = true
+js_files = [
+  "javascripts/page-utils.js",
+  "javascripts/page-chrome.js",
+  "javascripts/quick-jump.js",
+  "javascripts/ascii-logo.js",
+  "javascripts/code-copy.js",
+  "javascripts/heading-shimmer.js",
+  "javascripts/key-nav.js",
+  "javascripts/widgets.js",
+]
+css_files = ["stylesheets/extra.css"]
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+pymdownx.details = {}
+pymdownx.superfences = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.tabbed.alternate_style = true

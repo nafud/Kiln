@@ -1,3 +1,7 @@
+---
+title: Home
+---
+
 <pre class="kiln-ascii" role="img" aria-label="Kiln">Kiln</pre>
 
 <div class="home-grid">

@@ -2,9 +2,9 @@
 
    ` (backtick) or Ctrl/Cmd+K summons the prompt on any page — the
    homepage's inline bar when it is mounted, an overlay everywhere
-   else. Material's own search UI is hidden by extra.css, and its
-   s/S/f/F// search bindings are neutralized by key-nav.js's swallow
-   listener. A typed query searches everything: pages fuzzy-matched
+   else. The theme's own search interface is not rendered (the
+   header override leaves its component out), so nothing else answers
+   a search key. A typed query searches everything: pages fuzzy-matched
    by title and path rank first, then section content fills the
    remaining rows (as page › section rows landing on the anchor), so
    a term living only in body text still surfaces.
@@ -37,8 +37,8 @@
    and extra.css hides the homepage cards under it (category landing
    pages keep their card grids — the rule is gated on the ASCII logo).
 
-   Pages come from the search plugin's search_index.json, the same data
-   Material's search uses, prefetched on browser idle and cached per
+   Pages come from the search plugin's search.json, the same data
+   the theme's own search would use, prefetched on browser idle and cached per
    full page load (the on-demand load is the fallback) — no extra
    build step. The overlay lives on document.body and survives
    navigation.instant; the inline variant is remounted per homepage
@@ -89,7 +89,7 @@
   let indexPromise = null;
   function loadIndex() {
     if (!indexPromise) {
-      indexPromise = fetch(new URL("search/search_index.json", KilnUtils.siteBase()))
+      indexPromise = fetch(new URL("search.json", KilnUtils.siteBase()))
         .then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json();
@@ -130,14 +130,14 @@
     return loadIndex().then(function (index) {
       const base = KilnUtils.siteBase();
       const pageTitles = {};
-      index.docs.forEach(function (doc) {
+      index.items.forEach(function (doc) {
         if (doc.location.indexOf("#") === -1) {
           pageTitles[doc.location] = doc.title;
         }
       });
       const pages = [];
       const sections = [];
-      index.docs.forEach(function (doc) {
+      index.items.forEach(function (doc) {
         const isPage = doc.location.indexOf("#") === -1;
         const pageTitle = pageTitles[doc.location.split("#")[0]] || doc.title;
         const text = stripMarkup(doc.text || "");
@@ -168,7 +168,7 @@
 
   /* Fetches the build stamp deploy.yml writes next to the site
      (version.json). null means the file is absent — every local
-     mkdocs serve — and :version reports a local build; caching the
+     zensical serve — and :version reports a local build; caching the
      null is fine, the answer cannot change within a page load. */
   let versionPromise = null;
   function loadVersion() {
@@ -279,7 +279,7 @@
     return b.score - a.score;
   }
 
-  /* A heading's own text, without Material's ¶ permalink anchor. */
+  /* A heading's own text, without the theme's ¶ permalink anchor. */
   function headingText(heading) {
     let text = "";
     heading.childNodes.forEach(function (node) {
@@ -613,10 +613,10 @@
 
   /* Hovering or arrow-selecting a :theme row shows the theme before
      it is committed: the row's scheme/primary/accent stamp onto body
-     directly (the CSS reads only those attributes), while Material's
+     directly (the CSS reads only those attributes), while the theme's
      persisted choice is untouched. The stamp that was live when the
      first preview fired is saved once; committing (the radio click,
-     which makes Material stamp and persist the same pair) clears it,
+     which makes the theme stamp and persist the same pair) clears it,
      and anything that takes the rows away without a commit — a new
      query, Escape, a dismissal — restores it. */
   const themePreview = { saved: null };
@@ -956,14 +956,14 @@
     }
 
     /* :theme — the color themes as selectable rows, read from
-       Material's __palette radio group (the same radios the t key
-       cycles), so mkdocs.yml stays the single source of truth: each
+       the theme's __palette radio group (the same radios the t key
+       cycles), so zensical.toml stays the single source of truth: each
        row is a radio's toggle name, the current theme carrying vim's
        * marker — identified by the scheme+primary pair, since the
        dark themes all ride scheme slate and differ only in primary.
        Rows are actions, not links — hovering or arrow-selecting one
        previews its theme live (see the preview helpers above), and
-       Enter or a click commits it by clicking its radio (Material
+       Enter or a click commits it by clicking its radio (the theme
        stamps body and persists the choice) and dismisses the
        prompt. */
     function paintThemes() {
@@ -1144,11 +1144,11 @@
     /* Every way of opening a row — Enter (openSelected clicks the
        link) and a direct mouse click alike — funnels through this
        delegated listener. Two jobs: a /pattern query arms hlsearch
-       for the landing page (immediately when the row is a same-page
-       hash jump, pending the page change every other way), and a
-       same-page hash row (a :toc row, a section hit on the open
-       page) dismisses the prompt, since no page change will fire for
-       a hash jump and the page change is what normally closes it. */
+       for the landing page (immediately when the row is on the open
+       page, pending the page change every other way), and a row on
+       the open page (a :toc row, a section hit, the page's own intro
+       row) dismisses the prompt, since no page change will fire for
+       it and the page change is what normally closes it. */
     /* Rows never steal focus from the input (the combobox rule): a
        mousedown that moved focus to body would leave the prompt open
        but deaf to Escape — notably after a guarded modified click on
@@ -1168,19 +1168,15 @@
       const target = event.target;
       const link = target instanceof Element ? target.closest("a") : null;
       if (!link) return;
-      /* Action rows are handled before the modified-click guard below:
-       their click must never bubble on, modifiers or not — Material's
-       instant-loading observer on body constructs a URL from any
-       clicked anchor's href, and an action row's empty href throws
-       inside its RxJS pipeline, killing Material's components (the
-       palette radios among them) for the rest of the page's life. A
-       modified click on an action row is meaningless (nothing to open
-       in a tab), so it is swallowed without running the action. */
+      /* Action rows are handled before the modified-click guard below.
+         They are href-less anchors, which instant navigation skips,
+         so their click needs no shielding from the theme. A modified
+         click on an action row is meaningless (nothing to open in a
+         tab), so it returns without running the action. */
       const index = Array.prototype.indexOf.call(list.children, link.closest("li"));
       const row = results[index];
       if (row && row.action) {
         event.preventDefault();
-        event.stopPropagation();
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) {
           return;
         }
@@ -1196,20 +1192,30 @@
         return;
       }
       const query = input.value.trim();
-      const hashJump = link.pathname === location.pathname && !!link.hash;
+      const samePage = link.pathname === location.pathname;
+      const hashJump = samePage && !!link.hash;
       if (query.charAt(0) === "/" && query.length >= 3) {
         const pattern = query.slice(1);
-        /* A same-page hash jump is the one landing with no page
-           change to deliver a pending pattern, so it arms
-           immediately. Every other landing re-renders the page —
-           a same-page row with no hash included (its own intro row):
-           navigation.instant refetches the URL, and the page-change
-           hook would wipe an immediate arm — so the pattern rides
-           the pending handoff and arms on arrival. */
-        if (hashJump) activateSearch(pattern);
+        /* A row on the open page — a hash jump, or the page's own
+           intro row with no hash — is a landing with no page change
+           to deliver a pending pattern (instant navigation does not
+           refetch the URL it is on), so it arms immediately. Every
+           other landing re-renders the page, and the page-change hook
+           would wipe an immediate arm, so there the pattern rides the
+           pending handoff and arms on arrival. */
+        if (samePage) activateSearch(pattern);
         else setPendingSearch(pattern);
       }
-      if (hashJump) onDismiss();
+      /* The intro row of the open page lands on the page top. The
+         jump is done here and the click goes no further, so the
+         outcome is the same whether or not instant navigation is
+         running: nothing reloads and no history entry is pushed. */
+      if (samePage && !hashJump) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.scrollTo(0, 0);
+      }
+      if (samePage) onDismiss();
     });
 
     input.addEventListener("input", render);
@@ -1313,8 +1319,7 @@
 
 
   /* Capture phase, matching key-nav.js's swallow listener (which
-     neutralizes Material's own s/S/f/F// search bindings as dead keys —
-     the palette is backtick's alone). */
+     neutralizes the theme's own page-switch keys as dead keys). */
   window.addEventListener(
     "keydown",
     function (event) {
@@ -1335,11 +1340,11 @@
         /* vim's search-repeat motions, owned here because the pattern
            and ranges live here. This capture listener registers
            before key-nav.js's swallow listener (script load order),
-           which turns n/N — and Material's p/n page keys — into dead
-           keys: with no armed search these fall through to the
-           swallow and do nothing; with one armed, this handler wins
+           which turns n — and the theme's other page keys — into a
+           dead key: with no armed search it falls through to the
+           swallow and does nothing; with one armed, this handler wins
            the race and cycles. stopPropagation, not the immediate
-           form: Material's bubble handlers must never see the key,
+           form: the theme's bubble handlers must never see the key,
            but key-nav.js's capture listener on this same target
            still must — its gg-chord bookkeeping observes every
            keydown. */

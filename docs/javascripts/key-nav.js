@@ -11,26 +11,27 @@
    (overrides/partials/header.html). Clicking links, rather than
    assigning location, keeps navigation.instant in charge. The letter bindings are all
    strictly lowercase. t cycles the color theme by advancing
-   Material's __palette radio group (mkdocs.yml order; the theme's
+   the theme's __palette radio group (zensical.toml order; the theme's
    own toggle button is hidden by extra.css, and the palette's :theme
    command lists the same radios by name). There are no sidebars to
    toggle —
    the header nav is the navigation and the palette's :toc lists the
-   page's headings — so s is a plain dead key below. There is no help
+   page's headings. There is no help
    binding: help is the palette's :h/:help usage output
    (quick-jump.js, which also owns the binding table those commands
    print — keep it in sync when bindings here change).
 
-   Material's search UI is hidden entirely, and its search keys —
-   s/S, f/F and / — are neutralized by a capture-phase listener below
-   so nothing can summon the hidden search form: all of them are dead
-   keys, and the jump palette is backtick's alone (quick-jump.js).
-   Material's p/n page keys are neutralized the same way: n/N belong
-   to the palette's /search as vim's search-repeat motions
-   (quick-jump.js owns them and registers earlier, so it wins the
-   capture race while a search is armed), and p/P are plain dead keys
-   (vim means paste by them). All of them still type normally in
-   inputs.
+   The theme binds four keys of its own, all page switches: , and p
+   go to the previous page, . and n to the next. A capture-phase
+   listener below neutralizes them, so no page-motion vocabulary
+   competes with the 1-6 section keys: , . and p are plain dead keys
+   (vim means paste by p), and n/N belong to the palette's /search as
+   vim's search-repeat motions (quick-jump.js owns them and registers
+   earlier, so it wins the capture race while a search is armed). The
+   theme's search interface is not rendered at all (the header
+   override leaves its component out), so s, f and / are bound to
+   nothing and need no swallowing, and the jump palette is backtick's
+   alone (quick-jump.js). All of these still type normally in inputs.
 
    Keys are ignored while typing (inputs, textareas, contenteditable)
    and in chords with Ctrl/Alt/Meta. Scrolling is smooth unless the
@@ -99,17 +100,17 @@
     });
   }
 
-  /* Advances Material's palette radio group (themes in mkdocs.yml
+  /* Advances the theme's palette radio group (themes in zensical.toml
      order) — clicking the next input is what the theme's own toggle
      button did before extra.css hid it; the radios still render because
      the palette entries keep their toggle blocks. The current index is
      read from the scheme+primary pair actually applied to <body>, not
-     from a checked radio: on a fresh visit Material stamps the default
+     from a checked radio: on a fresh visit the theme stamps the default
      palette on body but leaves every radio unchecked, so seeding from
      `.checked` would misjudge the current palette and the first press
      could land on the theme already showing. The pair, not the scheme
      alone, is a theme's identity — the dark themes all ride scheme
-     slate and differ only in primary (see mkdocs.yml). */
+     slate and differ only in primary (see zensical.toml). */
   function cyclePalette() {
     const inputs = document.querySelectorAll('input[name="__palette"]');
     if (!inputs.length) return;
@@ -131,18 +132,16 @@
   /* Timestamp of the pending first g of a gg chord. */
   let lastGAt = 0;
 
-  /* Material also binds keys of its own: s/S, f/F and / focus its
-     (hidden) search, p and n switch pages. This capture-phase
-     listener runs before Material's own handler and neutralizes all
-     of them outside typing contexts (inside an input the guard lets
-     them through, so they still type) — Material's bubble-phase
-     handler registered first, so a bubble-phase swallow of ours
-     would lose the race; the palette stays backtick's alone
-     (quick-jump.js). n/N reach this swallow only while no /search is
-     armed: quick-jump.js's capture listener registered earlier and
-     claims them (search-repeat motions), stopping their propagation
-     when one is. All of them are plain dead keys here, and the
-     browser default is left alone. */
+  /* The theme binds , and p (previous page) and . and n (next page).
+     This capture-phase listener runs before the theme's own handler
+     and neutralizes all four outside typing contexts (inside an input
+     the guard lets them through, so they still type) — the theme's
+     bubble-phase handler registered first, so a bubble-phase swallow
+     of ours would lose the race. n reaches this swallow only while no
+     /search is armed: quick-jump.js's capture listener registered
+     earlier and claims it (a search-repeat motion), stopping its
+     propagation when one is. All four are plain dead keys here, and
+     the browser default is left alone. */
   window.addEventListener(
     "keydown",
     function (event) {
@@ -165,15 +164,10 @@
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       if (KilnUtils.isTypingTarget(event.target)) return;
       if (
-        event.key === "s" ||
-        event.key === "S" ||
-        event.key === "/" ||
-        event.key === "f" ||
-        event.key === "F" ||
+        event.key === "," ||
+        event.key === "." ||
         event.key === "n" ||
-        event.key === "N" ||
-        event.key === "p" ||
-        event.key === "P"
+        event.key === "p"
       ) {
         event.stopImmediatePropagation();
       }

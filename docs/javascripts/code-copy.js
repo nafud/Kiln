@@ -1,6 +1,6 @@
 /* Swap the code-copy button icon to a checkmark after a copy.
 
-   Material's own copy feedback in this theme is the "Copied to clipboard"
+   The theme's own copy feedback is the "Copied to clipboard"
    dialog, which extra.css intentionally hides. This restores a quieter
    inline confirmation. Mask swaps are discrete, so the restore is staged
    for smoothness (see extra.css for the animations):

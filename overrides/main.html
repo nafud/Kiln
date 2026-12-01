@@ -1,17 +1,25 @@
 {#-
-  Three jobs.
+  Four jobs.
 
   Suppresses both sidebars at the template level (the empty site_nav
-  block, the same device overrides/404.html has always used): the
-  header nav is the site's navigation, the palette's :toc lists a
-  page's headings, so neither the left nav sidebar nor the right toc
-  is rendered anywhere. The rest is pre-paint.
+  block): the header nav is the site's navigation, the palette's :toc
+  lists a page's headings, so neither the left nav sidebar nor the
+  right toc is rendered anywhere.
 
-  Stamps kiln-js on the html element before first paint. The homepage
-  card grid is the no-JS fallback for the jump bar (quick-jump.js);
-  extra.css hides the cards under this class, so a JS-enabled visitor
-  never sees them flash before the bar mounts, and with JS off the
-  class is never set and the cards render as always.
+  Drops the theme footer the same way (the empty footer block): the
+  statusline on the frame's bottom line is the page's footer chrome.
+
+  Titles the homepage with the site name alone. The stock block keys
+  on page.is_homepage, which the builder does not set, so the homepage
+  would read "Home - Kiln"; the canonical URL equals site_url on that
+  page and no other.
+
+  The rest is pre-paint. Stamps kiln-js on the html element before
+  first paint. The homepage card grid is the no-JS fallback for the
+  jump bar (quick-jump.js); extra.css hides the cards under this
+  class, so a JS-enabled visitor never sees them flash before the bar
+  mounts, and with JS off the class is never set and the cards render
+  as always.
 
   Preloads the JetBrains Mono Regular weight — the self-hosted face
   (docs/assets/fonts, declared in extra.css) that nearly all text
@@ -23,7 +31,17 @@
 -#}
 {% extends "base.html" %}
 
+{% block htmltitle %}
+  {% if page.canonical_url == config.site_url %}
+    <title>{{ config.site_name }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
 {% block site_nav %}{% endblock %}
+
+{% block footer %}{% endblock %}
 
 {% block extrahead %}
   {{ super() }}

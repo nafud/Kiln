@@ -33,14 +33,21 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build (strict)
-        run: mkdocs build --strict
+        run: zensical build --strict
 
-      # Canary for Material theme internals that extra.css and the page
-      # scripts hook into. Material offers no public API for these, so a
-      # theme update can rename them without any build error — this step
+      # Strict mode validates page links and heading anchors only. This
+      # covers what it leaves out, against the built site: images and
+      # other assets, absolute links, and nav entries naming no file.
+      - name: Check internal links
+        run: python tests/links.py
+
+      # Canary for the theme internals that extra.css and the page
+      # scripts hook into. The theme offers no public API for these, so
+      # an update can rename them without any build error — this step
       # turns that silent breakage into a red check on the bump PR.
       #   data-md-component="dialog"  extra.css hides the copy toast
-      #   md-search, __palette        hidden search / the t key's radios
+      #   data-md-component="progress" extra.css tints the load bar
+      #   __palette                   the t key's radios
       #   md-logo                     quick-jump's site base + the 0 key
       #   md-main__inner              extra.css :has() homepage flex stretch
       #   md-content__inner           extra.css :has() homepage h1 hiding
@@ -49,12 +56,12 @@ jobs:
       #                               the theme identity pair every theme
       #                               block, key-nav's t cycle and the
       #                               palette's :theme preview key on
-      - name: Verify Material internals used by custom CSS/JS
+      - name: Verify theme internals used by custom CSS/JS
         run: |
           # Hooks present in the built page HTML.
           for hook in \
             'data-md-component="dialog"' \
-            'md-search' \
+            'data-md-component="progress"' \
             'md-logo' \
             '__palette' \
             'data-md-component="palette"' \
@@ -63,55 +70,64 @@ jobs:
             'md-typeset' \
             'md-header' \
             'md-container' \
-            'md-footer' \
             'data-md-color-scheme' \
             'data-md-color-primary' \
             'data-md-color-accent'; do
             grep -qF -- "$hook" site/index.html || {
-              echo "::error::Material internal '$hook' is gone from the built HTML — a theme update likely renamed it. Update the overrides in docs/stylesheets/extra.css and the page scripts that hook it."
+              echo "::error::Theme internal '$hook' is gone from the built HTML — a theme update likely renamed it. Update the overrides in docs/stylesheets/extra.css and the page scripts that hook it."
               exit 1
             }
           done
 
-          # overrides/main.html empties Material's site_nav block, so no
-          # page carries a sidebar; a block rename in a Material update
+          # overrides/main.html empties the theme's site_nav and footer
+          # blocks, and overrides/partials/header.html leaves the search
+          # component out, so no page carries a sidebar, a footer or a
+          # search form; a block or partial rename in a theme update
           # would silently grow them back on every page.
-          if grep -qF -- 'md-sidebar' site/books/index.html; then
-            echo "::error::site pages grew sidebars back — Material's site_nav block was likely renamed. Update overrides/main.html."
-            exit 1
-          fi
+          for gone in 'md-sidebar' 'md-footer' 'data-md-component="search"'; do
+            if grep -qF -- "$gone" site/books/index.html; then
+              echo "::error::site pages grew '$gone' back — the theme block or partial that overrides/ shadows was likely renamed. Update overrides/main.html and overrides/partials/header.html."
+              exit 1
+            fi
+          done
 
           # The terminal header (nav links, statusline chrome) comes from
-          # overrides/partials/header.html shadowing Material's header
-          # partial; a partial rename/restructure in a Material update
+          # overrides/partials/header.html shadowing the theme's header
+          # partial; a partial rename/restructure in a theme update
           # would silently restore the stock header.
           grep -qF -- 'kiln-header__nav' site/index.html || {
-            echo "::error::site/index.html lost the terminal header nav — Material's header partial include likely changed. Update overrides/partials/header.html."
+            echo "::error::site/index.html lost the terminal header nav — the theme's header partial include likely changed. Update overrides/partials/header.html."
             exit 1
           }
 
-          # The 404 override (overrides/404.html) replaces Material's
-          # content template block; a block rename in a Material update
+          # The 404 override (overrides/404.html) replaces the theme's
+          # content template block; a block rename in a theme update
           # would silently restore the default 404 page.
           grep -qF -- 'kiln-404' site/404.html || {
-            echo "::error::site/404.html lost the custom 404 markup — Material's 404.html or its content block likely changed. Update overrides/404.html."
+            echo "::error::site/404.html lost the custom 404 markup — the theme's 404.html or its content block likely changed. Update overrides/404.html."
             exit 1
           }
 
           # quick-jump.js builds its page list from the search plugin's
-          # index; a plugin update that moves or renames it would break
+          # index; a builder update that moves or renames it would break
           # the palette with no build error.
-          test -s site/search/search_index.json || {
-            echo "::error::site/search/search_index.json is missing — the search plugin stopped emitting it. Update the page-list fetch in docs/javascripts/quick-jump.js."
+          test -s site/search.json || {
+            echo "::error::site/search.json is missing — the search plugin stopped emitting it. Update the page-list fetch in docs/javascripts/quick-jump.js."
             exit 1
           }
 
           # overrides/main.html injects the pre-paint kiln-js script
-          # through Material's extrahead block; a block rename in a
-          # Material update would silently drop it (the homepage would
-          # flash its fallback cards before the jump bar mounts).
+          # through the theme's extrahead block and titles the homepage
+          # through its htmltitle block; a block rename in a theme
+          # update would silently drop either (the homepage would flash
+          # its fallback cards before the jump bar mounts, and its tab
+          # would read "Home - Kiln").
           grep -qF -- 'kiln-js' site/index.html || {
-            echo "::error::site/index.html lost the pre-paint kiln-js script — Material's extrahead block was likely renamed. Update overrides/main.html."
+            echo "::error::site/index.html lost the pre-paint kiln-js script — the theme's extrahead block was likely renamed. Update overrides/main.html."
+            exit 1
+          }
+          grep -qF -- '<title>Kiln</title>' site/index.html || {
+            echo "::error::the homepage title is no longer the bare site name — the theme's htmltitle block was likely renamed. Update overrides/main.html."
             exit 1
           }
 
@@ -122,34 +138,42 @@ jobs:
             exit 1
           fi
 
+          # Off-site links get their new-tab attributes from the privacy
+          # plugin at build time (there is no script for it); a plugin
+          # change that stops annotating would leave them same-tab.
+          grep -qF -- 'target="_blank"' site/links/index.html || {
+            echo "::error::off-site links lost target=\"_blank\" — the privacy plugin's link annotation changed. Check [project.plugins.privacy] in zensical.toml."
+            exit 1
+          }
+
           # The code-copy checkmark (extra.css + code-copy.js) hooks the
-          # copy button, which Material injects at runtime, so it is not in
+          # copy button, which the theme injects at runtime, so it is not in
           # the page HTML — guard the tokens in the theme's CSS bundle instead.
-          # Same for the two theme variables Material must keep consuming:
-          # --md-accent-fg-color is the accent bridge (Material's own hover
+          # Same for the two theme variables the theme must keep consuming:
+          # --md-accent-fg-color is the accent bridge (the theme's own hover
           # rules read it, which is why extra.css re-declares it per theme),
           # and --md-hue is how phosphor and nord tint the slate internals.
-          css=$(ls site/assets/stylesheets/main.*.min.css | head -1)
+          css=$(ls site/assets/stylesheets/modern/main.*.min.css | head -1)
           for hook in 'md-code__button' 'data-md-type=copy' '--md-code-copy-icon' \
                       '--md-accent-fg-color' '--md-hue'; do
             grep -qF -- "$hook" "$css" || {
-              echo "::error::Material internal '$hook' is gone from the CSS bundle — a theme update likely renamed it. Update the copy-button checkmark in docs/stylesheets/extra.css / docs/javascripts/code-copy.js."
+              echo "::error::Theme internal '$hook' is gone from the CSS bundle — a theme update likely renamed it. Update the copy-button checkmark in docs/stylesheets/extra.css / docs/javascripts/code-copy.js."
               exit 1
             }
           done
 
           # Two hooks that never appear in the homepage HTML: the
           # filename header on title= fences (rendered only on pages
-          # that use them) and the table wrapper class Material's JS
+          # that use them) and the table wrapper class the theme's JS
           # adds at runtime (guarded in the JS bundle, like the copy
           # button in the CSS bundle).
           grep -qF -- 'class="filename"' site/books/csapp/chapter-03/index.html || {
-            echo "::error::span.filename is gone from title= fences — Pygments/Material likely changed the markup. Update the filename-header rule in docs/stylesheets/extra.css."
+            echo "::error::span.filename is gone from title= fences — Pygments or the theme likely changed the markup. Update the filename-header rule in docs/stylesheets/extra.css."
             exit 1
           }
           js=$(ls site/assets/javascripts/bundle.*.min.js | head -1)
           grep -qF -- 'md-typeset__table' "$js" || {
-            echo "::error::Material internal 'md-typeset__table' is gone from the JS bundle — a theme update likely renamed the runtime table wrapper. Update the table rules in docs/stylesheets/extra.css."
+            echo "::error::Theme internal 'md-typeset__table' is gone from the JS bundle — a theme update likely renamed the runtime table wrapper. Update the table rules in docs/stylesheets/extra.css."
             exit 1
           }
 
