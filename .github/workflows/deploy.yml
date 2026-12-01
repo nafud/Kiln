@@ -11,21 +11,26 @@ permissions:
   pages: write
   id-token: write
 
+# A deploy that is under way is never cancelled by a later push: the
+# later run waits its turn, so production is not left half published.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
+# Two jobs, build then deploy. deploy-pages looks the uploaded artifact
+# up through the API, and as a step of the same job it can ask before
+# the upload is listed and fail with "No artifacts named github-pages
+# were found". Re-running that job then uploads a second artifact and
+# fails on the duplicate. With the upload in its own job the artifact
+# is listed before deploy starts, and re-running deploy alone finds
+# the one artifact build left.
 jobs:
-  deploy:
+  build:
     # workflow_dispatch offers a branch picker; production only ever
     # builds from primary, so a dispatch from any other ref is a no-op
-    # instead of a rogue deploy.
+    # instead of a rogue deploy (deploy is skipped along with build).
     if: github.ref == 'refs/heads/primary'
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout
@@ -60,6 +65,15 @@ jobs:
         with:
           path: site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
