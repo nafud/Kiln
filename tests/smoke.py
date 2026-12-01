@@ -3,8 +3,9 @@
 Runs against the built site (zensical build first) in headless Chromium
 and exercises what the build-check canaries cannot: the jump palette
 (search, grep, commands), the key bindings, the hlsearch motions, the
-ASCII logo, the header nav and statusline, the widgets, the
-self-hosted fonts, and the no-JS fallbacks. CI runs it after the
+ASCII logo, the header nav and statusline, anchor landings, the
+widgets, the self-hosted fonts, the no-JS fallbacks, and the layout
+of a phone-width window. CI runs it after the
 strict build (build-check.yml); locally:
 
     pip install -r requirements-dev.txt
@@ -413,6 +414,22 @@ def run(page):
         landed = page.evaluate("() => location.pathname")
         assert landed.endswith("/guides/"), f"1 did not open guides: {landed}"
 
+    with step("anchors: a #fragment lands on the h/l line"):
+        # The theme adds a scroll margin of its own to every target;
+        # extra.css cancels it so a landing sits where the h/l motions
+        # put a heading (KilnUtils.anchorOffset), not far below it.
+        page.goto(chapter)
+        page.wait_for_timeout(300)
+        heading = page.evaluate("() => document.querySelectorAll('.md-content h2')[3].id")
+        page.goto(chapter + "#" + heading)
+        page.wait_for_timeout(600)
+        top, line = page.evaluate(
+            "id => [document.getElementById(id).getBoundingClientRect().top,"
+            " KilnUtils.anchorOffset()]",
+            heading,
+        )
+        assert abs(top - line) <= 2, f"landed at {top}, anchor line is {line}"
+
     with step("widgets: keygen serial and two's-complement readout"):
         page.goto(f"{BASE}/writeups/crackmes-one/cfb1/")
         page.wait_for_selector(".kiln-widget[data-widget='cfb1-keygen'] .kiln-term-out")
@@ -633,6 +650,48 @@ def run_no_js(browser):
         context.close()
 
 
+def run_narrow(browser):
+    with step("narrow window: blocks stay inside the frame, tables keep words whole"):
+        context = browser.new_context(viewport={"width": 390, "height": 760})
+        page = context.new_page()
+        for path in ("/books/csapp/chapter-03/", "/writeups/crackmes-one/cfb1/"):
+            page.goto(BASE + path)
+            page.wait_for_timeout(300)
+            # Below 720px the theme bleeds fences and tab strips to the
+            # viewport edges, which lie outside the frame's side lines.
+            crossing = page.evaluate(
+                """() => {
+                  const inset = parseFloat(getComputedStyle(document.documentElement)
+                    .getPropertyValue("--kiln-frame-inset"));
+                  const width = document.documentElement.clientWidth;
+                  return [...document.querySelectorAll(
+                    ".md-content__inner > *, .md-content__inner > .tabbed-set .tabbed-labels")]
+                    .filter(el => {
+                      const box = el.getBoundingClientRect();
+                      return box.width && (box.left < inset + 1 || box.right > width - inset - 1);
+                    })
+                    .map(el => el.tagName + "." + el.className);
+                }"""
+            )
+            assert not crossing, f"{path}: crosses the frame: {crossing[:3]}"
+        page.goto(BASE + "/books/csapp/chapter-03/")
+        page.wait_for_timeout(300)
+        # A table of three or more columns is sized by content here, so
+        # no header cell is narrower than its own text.
+        tables = page.evaluate(
+            """() => [...document.querySelectorAll(".md-typeset table:not([class])")]
+              .filter(t => t.rows[0].cells.length >= 3)
+              .map(t => ({
+                layout: getComputedStyle(t).tableLayout,
+                squeezed: [...t.rows[0].cells].some(c => c.scrollWidth > c.clientWidth),
+              }))"""
+        )
+        assert len(tables) > 5, "chapter 3 lost its tables"
+        bad = [t for t in tables if t["layout"] != "auto" or t["squeezed"]]
+        assert not bad, f"{len(bad)} wide table(s) still squeezed: {bad[:2]}"
+        context.close()
+
+
 def main():
     if not os.path.isdir(SITE):
         print("site/ not found — run `zensical build --strict` first", file=sys.stderr)
@@ -655,6 +714,7 @@ def main():
                 # leaves 127.0.0.1 is a regression, not just Google Fonts.
                 assert not external, external
             run_no_js(browser)
+            run_narrow(browser)
             browser.close()
     finally:
         server.shutdown()

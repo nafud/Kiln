@@ -63,6 +63,7 @@ jobs:
             'data-md-component="dialog"' \
             'data-md-component="progress"' \
             'md-logo' \
+            'md-skip' \
             '__palette' \
             'data-md-component="palette"' \
             'md-main__inner' \
@@ -162,20 +163,22 @@ jobs:
             }
           done
 
-          # Two hooks that never appear in the homepage HTML: the
-          # filename header on title= fences (rendered only on pages
-          # that use them) and the table wrapper class the theme's JS
-          # adds at runtime (guarded in the JS bundle, like the copy
-          # button in the CSS bundle).
+          # Hooks that never appear in the homepage HTML: the filename
+          # header on title= fences (rendered only on pages that use
+          # them), and the table wrappers and tab-strip controls the
+          # theme's JS adds at runtime (guarded in the JS bundle, like
+          # the copy button in the CSS bundle).
           grep -qF -- 'class="filename"' site/books/csapp/chapter-03/index.html || {
             echo "::error::span.filename is gone from title= fences — Pygments or the theme likely changed the markup. Update the filename-header rule in docs/stylesheets/extra.css."
             exit 1
           }
           js=$(ls site/assets/javascripts/bundle.*.min.js | head -1)
-          grep -qF -- 'md-typeset__table' "$js" || {
-            echo "::error::Theme internal 'md-typeset__table' is gone from the JS bundle — a theme update likely renamed the runtime table wrapper. Update the table rules in docs/stylesheets/extra.css."
-            exit 1
-          }
+          for hook in 'md-typeset__table' 'md-typeset__scrollwrap' 'tabbed-control'; do
+            grep -qF -- "$hook" "$js" || {
+              echo "::error::Theme internal '$hook' is gone from the JS bundle — a theme update likely renamed a runtime wrapper. Update the table and narrow-screen rules in docs/stylesheets/extra.css."
+              exit 1
+            }
+          done
 
       - name: Install smoke-test dependencies
         run: |
@@ -184,8 +187,9 @@ jobs:
 
       # The canary above proves the hooks still exist; this proves they
       # still behave — palette search/grep/commands, key bindings,
-      # hlsearch motions, the ASCII logo, the widgets, the self-hosted
-      # fonts, and the no-JS fallbacks, all in headless Chromium against
-      # the freshly built site.
+      # hlsearch motions, anchor landings, the ASCII logo, the widgets,
+      # the self-hosted fonts, the no-JS fallbacks, and the layout of a
+      # phone-width window, all in headless Chromium against the
+      # freshly built site.
       - name: Browser smoke test
         run: python tests/smoke.py

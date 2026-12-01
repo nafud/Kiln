@@ -247,8 +247,32 @@ body::before {
    containers (code blocks, palette results) keep theirs. */
 html {
   scrollbar-width: none;
-  /* :target/anchor jumps clear the top chrome */
-  scroll-padding-top: calc(var(--kiln-chrome-row) + 1rem);
+  /* An anchor landing (a #fragment URL, a :toc or section row of the
+     palette) puts its target on the same line the h/l and n/N motions
+     use, KilnUtils.anchorOffset: the chrome row plus 16px. */
+  scroll-padding-top: calc(var(--kiln-chrome-row) + 16px);
+}
+
+/* The theme adds its own scroll margin to every target, sized for its
+   stock header, which is three times the height of this one. Stacked
+   on the padding above it left a landed heading a third of the way
+   down a short window. The padding alone places the target. */
+.md-typeset :target {
+  scroll-margin-top: 0;
+}
+
+/* The skip link, the first Tab stop of every page and visible only
+   while focused, drawn as a frame label instead of the theme's
+   inverted chip. */
+.md-skip {
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+  outline: none;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 html::-webkit-scrollbar {
@@ -406,6 +430,18 @@ html::-webkit-scrollbar {
 
 .md-content {
   max-width: 900px;
+}
+
+/* The column keeps the same 0.6rem clear of the frame's side lines
+   that .md-container keeps from its top and bottom lines. The theme's
+   own side margin (0.8rem from the viewport edge) is measured from an
+   edge the frame sits 12px inside of, which left 4px on any window
+   narrower than the column's cap, little enough for an inline code
+   chip at a line end to touch the frame. Above that width the centered
+   column is clear by itself and the theme's margin stands. */
+.md-content__inner {
+  margin-left: max(0.8rem, calc(var(--kiln-frame-inset) + 0.6rem - max(0px, (100vw - 900px) / 2)));
+  margin-right: max(0.8rem, calc(var(--kiln-frame-inset) + 0.6rem - max(0px, (100vw - 900px) / 2)));
 }
 
 .md-typeset {
@@ -731,8 +767,19 @@ tt {
 
 /* Tables */
 
+/* The theme hangs a table's scroll wrapper 0.8rem past the column on
+   both sides and pads the table back in. The overhang would reach
+   across the frame's side lines on a narrow window, and nothing here
+   needs it, so wrapper and table keep to the column. */
+.md-typeset__scrollwrap {
+  margin-left: 0;
+  margin-right: 0;
+}
+
 .md-typeset__table {
   width: 100%;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .md-typeset__table table:not([class]) {
@@ -1456,6 +1503,54 @@ tt {
 
   .register-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Below its 720px breakpoint the theme lets a top-level code fence and
+   a tab strip bleed to the viewport edges and squares their corners.
+   Those edges lie outside the terminal frame here, so a bled block was
+   cut by the frame's side lines. Both keep the content column's width
+   and the surface recipe's corners at every width. */
+@media screen and (max-width: 44.984375em) {
+  .md-content__inner > pre,
+  .md-content__inner > .highlight {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .md-content__inner > .highlight > pre > code {
+    border-radius: 3px;
+  }
+
+  .md-content__inner > .tabbed-set .tabbed-labels {
+    max-width: 100%;
+    margin: 0;
+    scroll-padding-inline-start: 0;
+  }
+
+  [dir] .md-content__inner > .tabbed-set .tabbed-labels ~ .tabbed-control {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* A table of three or more columns gives up the fixed layout at
+     this width. Equal columns a few characters wide broke every word
+     mid-letter. Sized by content instead, a column is never narrower
+     than its longest word, and a table that cannot fit scrolls
+     sideways inside its wrapper. One- and two-column tables fit and
+     keep the fixed layout. */
+  .md-typeset__table table:not([class]):has(th:nth-child(3)) {
+    table-layout: auto;
+  }
+
+  .md-typeset table:not([class]):has(th:nth-child(3)) th,
+  .md-typeset table:not([class]):has(th:nth-child(3)) td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    word-break: normal;
+    overflow-wrap: normal;
   }
 }
 

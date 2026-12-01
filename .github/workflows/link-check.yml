@@ -2,7 +2,8 @@ name: Link Check
 
 # External links only, monthly plus manual runs. The curated Links and
 # Bookmarks pages rot silently otherwise; internal links are already
-# validated by the strict build on every push to secondary. Deliberately
+# validated on every push to secondary, by the strict build and by
+# tests/links.py against the built site. Deliberately
 # not per-push — other people's servers being down must never block a
 # promotion. A failed run is the signal (red in the Actions tab and
 # GitHub's scheduled-failure email); no issues are opened.
@@ -23,7 +24,7 @@ jobs:
         uses: actions/checkout@v7
 
       # --scheme limits the run to remote links (relative .md links are
-      # the strict build's job). 403/429 are accepted: the malware
+      # build-check's job). 403/429 are accepted: the malware
       # sample sources and several blogs sit behind bot protection, and
       # a challenge page is not a dead link. 503 is accepted too — it
       # means the server exists and answered (hackthissite.org spends
