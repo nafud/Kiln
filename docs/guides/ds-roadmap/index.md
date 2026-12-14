@@ -1,6 +1,6 @@
 # DS Roadmap
 
-A 26-week path to interview-ready data science for a programmer whose Python is rusty and whose statistics is new, built on free MIT courses and a LeetCode set every week, with every step linked and tickable.
+A 26-week path to the machine learning side of data science, the roles that build and train models, for a programmer whose Python is rusty and whose statistics is new. It is built on free MIT courses and a LeetCode set every week, with every step linked and tickable.
 
 <div class="kiln-widget" data-widget="ds-roadmap" hidden></div>
 
@@ -304,7 +304,7 @@ A catch-up week with no new material. Whatever slipped is finished, and every Le
 ## Week 25
 
 - `project`{ data-step=cp-05 } Capstone. The report, stating what the model cannot do.
-- `review`{ data-step=rv-04 } Three case studies, talked through aloud in fifteen minutes each and recorded. A fraud alert model, a customer churn model and an A/B test, each taken from the business question to the data, the target, the metric, the model, its validation, and the decision each possible outcome supports.
+- `review`{ data-step=rv-04 } Three case studies, talked through aloud in fifteen minutes each and recorded. A fraud alert model, a customer churn model and an anomaly detector for network traffic that has no labels, each taken from the business question to the data, the target or the lack of one, the metric, the model, its validation, and the decision each possible outcome supports.
 - `review`{ data-step=rv-05 } A timed multiple-choice mock exam on the plan's topics, at about 18 seconds a question, then every miss traced back to its week.
 - `review`{ data-step=rv-03 } Two timed rehearsals, unaided. Two LeetCode mediums in 45 minutes and three SQL problems in 30, then the capstone presented in five minutes.
 - `leetcode`{ data-step=lc-24 } Mixed, timed. [57. Insert Interval](https://leetcode.com/problems/insert-interval/), [398. Random Pick Index](https://leetcode.com/problems/random-pick-index/), [384. Shuffle an Array](https://leetcode.com/problems/shuffle-an-array/), [74. Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/). All medium.
