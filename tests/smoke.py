@@ -111,6 +111,25 @@ def run(page):
         assert status.endswith("results") or status.endswith("result")
         close_overlay(page)
 
+    with step("palette: a heading holding the term as a whole word ranks first"):
+        # "Week 15" contains both terms of "week 1" and its body opens on
+        # the words "Week 1" of a course, which once put it (and "Week
+        # 16") in the two rows a page may take, so "Week 1" never showed.
+        for query, expected in [
+            ("week 1", "DS Roadmap › Week 1"),
+            ("week 2", "DS Roadmap › Week 2"),
+            ("week", "DS Roadmap › Week 1"),
+            ("/week 1", "DS Roadmap › Week 1"),
+        ]:
+            open_overlay(page, query)
+            page.wait_for_selector(".kiln-jump--overlay .kiln-jump-result")
+            rows = page.eval_on_selector_all(
+                ".kiln-jump--overlay .kiln-jump-result", "els => els.map(e => e.textContent.trim())"
+            )
+            sections = [row for row in rows if row.startswith("DS Roadmap › ")]
+            assert sections and sections[0] == expected, f"{query!r} offers {rows}"
+            close_overlay(page)
+
     with step("palette: commands (:h, :x, :toc, :version, E492)"):
         page.goto(chapter)
         for query, expected in [

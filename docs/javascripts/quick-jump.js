@@ -189,18 +189,50 @@
 
   const BOUNDARY = /[\s/\-._]/;
 
+  /* How a literal term sits in a text: absent, inside a word, at the
+     start of a word, or a whole word of its own. Every occurrence is
+     read and the best one counts, since the first is not the best one
+     in "Chapter 12 ... 2". The grade is what tells "Week 1" from
+     "Week 15" for the query "week 1": both headings contain both
+     terms, and only the first holds the "1" as a word. A word here is
+     a run of letters and digits. */
+  const FIT_NONE = 0;
+  const FIT_INSIDE = 1;
+  const FIT_WORD_START = 2;
+  const FIT_WHOLE_WORD = 3;
+  const WORD_CHAR = /[\p{L}\p{N}]/u;
+  function literalFit(term, text) {
+    let best = FIT_NONE;
+    let at = text.indexOf(term);
+    while (at !== -1 && best < FIT_WHOLE_WORD) {
+      const end = at + term.length;
+      const starts = at === 0 || !WORD_CHAR.test(text[at - 1]);
+      const ends = end === text.length || !WORD_CHAR.test(text[end]);
+      const fit = !starts ? FIT_INSIDE : ends ? FIT_WHOLE_WORD : FIT_WORD_START;
+      if (fit > best) best = fit;
+      at = text.indexOf(term, at + 1);
+    }
+    return best;
+  }
+
+  /* What a heading earns for carrying a term, by that grade. */
+  const HEADING_FIT_SCORE = [0, 30, 36, 50];
+
   /* One query term against one haystack; no match is -Infinity. A
      literal substring hit is checked first and always outranks the
      fallback: greedy left-to-right subsequence matching finds the
      earliest scatter, not the tightest one, so on its own it prefers
      "Chapter 3 ... repreSentAtion ..." over a compact "csapp" sitting
-     later in the path. In both branches boundary-aligned hits score
-     extra and spread costs a little. */
+     later in the path. A literal hit scores extra at the start of a
+     word and more again as a whole word, so "2" prefers "Chapter 2"
+     to "Chapter 20". In the fallback boundary-aligned hits score extra
+     and spread costs a little. */
   function termScore(term, text) {
-    const at = text.indexOf(term);
-    if (at !== -1) {
+    const fit = literalFit(term, text);
+    if (fit) {
       let score = term.length * 3;
-      if (at === 0 || BOUNDARY.test(text[at - 1])) score += 4;
+      if (fit >= FIT_WORD_START) score += 4;
+      if (fit === FIT_WHOLE_WORD) score += 3;
       return score;
     }
     let score = 0;
@@ -243,23 +275,30 @@
   /* A section matches a plain query when every term appears literally
      (no subsequence scatter — body text is too big for it to mean
      anything) in its heading, its body text, or its page's title.
-     Heading hits rank highest; body hits rank by length and earliness.
-     Returns the score, or null for no match. */
+     Heading hits rank highest, a whole word above the start of a word
+     above a run inside one; body hits rank by length and earliness. A
+     term the heading carries takes nothing from the body: the body of
+     "Week 15" opens on the words "Week 1" of a course, and its
+     earliness there put that section above the one headed "Week 1".
+     Sections that tie keep the order of the index, which is the order
+     of the document, so "week" alone offers the first weeks. Returns
+     the score, or null for no match. */
   function sectionScore(terms, section) {
     let total = 0;
     for (let i = 0; i < terms.length; i++) {
       const term = terms[i];
-      const inTitle = section.titleLower.indexOf(term) !== -1;
+      const fit = literalFit(term, section.titleLower);
+      if (fit) {
+        total += HEADING_FIT_SCORE[fit] + term.length;
+        continue;
+      }
       const at = section.textLower.indexOf(term);
-      if (!inTitle && at === -1) {
+      if (at === -1) {
         if (section.pageTitleLower.indexOf(term) === -1) return null;
         total += 1; /* carried by the page title alone: weakest hit */
         continue;
       }
-      if (inTitle) total += 30 + term.length;
-      if (at !== -1) {
-        total += term.length * 2 - Math.min(at, 500) * 0.01;
-      }
+      total += term.length * 2 - Math.min(at, 500) * 0.01;
     }
     return total;
   }
@@ -340,7 +379,9 @@
      case-insensitive literal substring (vim 'ignorecase') against
      section headings and body text — intro sections included, so
      pre-heading content (TL;DRs, metadata blocks) greps too. Heading
-     hits outrank body hits, more and earlier hits rank higher. */
+     hits outrank body hits, a heading that holds the pattern as whole
+     words outranks one that holds it inside a word ("/week 1" puts
+     "Week 1" above "Week 15"), more and earlier hits rank higher. */
   function matchContent(pattern, sections) {
     const needle = pattern.toLowerCase();
     const scored = [];
@@ -356,6 +397,7 @@
       }
       const score =
         (inTitle ? 100 : 0) +
+        HEADING_FIT_SCORE[literalFit(needle, section.titleLower)] +
         count * 5 -
         (at === -1 ? 0 : Math.min(at, 500) * 0.01);
       scored.push({ section: section, score: score });
